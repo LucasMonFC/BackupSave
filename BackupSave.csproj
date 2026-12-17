@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -10,6 +10,11 @@
     <RootNamespace>BackupSave</RootNamespace>
     <AssemblyName>BackupSave</AssemblyName>
     <TargetFrameworkVersion>v3.5</TargetFrameworkVersion>
+    <!-- Compile against Unity's Mono profile, which lacks some desktop .NET 3.5 types. -->
+    <NoStdLib>true</NoStdLib>
+    <NoConfig>true</NoConfig>
+    <AddAdditionalExplicitAssemblyReferences>false</AddAdditionalExplicitAssemblyReferences>
+    <DisableHandlePackageFileConflicts>true</DisableHandlePackageFileConflicts>
     <FileAlignment>512</FileAlignment>
     <TargetFrameworkProfile>
     </TargetFrameworkProfile>
@@ -33,49 +38,31 @@
     <WarningLevel>4</WarningLevel>
     <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
+  <PropertyGroup>
+    <SteamCommon Condition="'$(SteamCommon)' == ''">$(MSBuildProgramFiles32)\Steam\steamapps\common</SteamCommon>
+    <WinterDir>$(SteamCommon)\My Winter Car</WinterDir>
+    <SummerDir>$(SteamCommon)\My Summer Car</SummerDir>
+    <GameManaged Condition="'$(GameManaged)' == '' and Exists('$(WinterDir)\mywintercar_Data\Managed\MSCLoader.dll')">$(WinterDir)\mywintercar_Data\Managed</GameManaged>
+    <GameManaged Condition="'$(GameManaged)' == ''">$(SummerDir)\mysummercar_Data\Managed</GameManaged>
+  </PropertyGroup>
   <ItemGroup>
-    <Reference Include="System" />
-    <Reference Include="System.Core" />
-    <Reference Include="System.Xml.Linq" />
-    <Reference Include="System.Data.DataSetExtensions" />
-    <Reference Include="System.Data" />
-    <Reference Include="System.Xml" />
-    <Reference Include="Ionic.Zip.Reduced">
-      <HintPath>C:\Program Files (x86)\Steam\steamapps\common\My Winter Car\mywintercar_Data\Managed\Ionic.Zip.Reduced.dll</HintPath>
+    <Reference Include="mscorlib;System;System.Core;Ionic.Zip.Reduced;UnityEngine;MSCLoader;PlayMaker;ES2;Assembly-CSharp">
+      <HintPath>$(GameManaged)\%(Identity).dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="UnityEngine">
-      <HintPath>C:\Program Files (x86)\Steam\steamapps\common\My Winter Car\mywintercar_Data\Managed\UnityEngine.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="MSCLoader">
-      <HintPath>C:\Program Files (x86)\Steam\steamapps\common\My Winter Car\mywintercar_Data\Managed\MSCLoader.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-  </ItemGroup>
-  <ItemGroup>
-    <Compile Include="BackupSave.cs" />
-    <Compile Include="BackupManager.cs" />
-    <Compile Include="SaveImportManager.cs" />
-    <Compile Include="AutoRestoreManager.cs" />
-    <Compile Include="LocalizationManager.cs" />
-    <Compile Include="Properties\AssemblyInfo.cs" />
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include=".gitignore" />
+    <Compile Include="*.cs;Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-  <PropertyGroup>
-    <PostBuildEvent>if not exist "C:\Program Files (x86)\Steam\steamapps\common\My Winter Car\Mods" mkdir "C:\Program Files (x86)\Steam\steamapps\common\My Winter Car\Mods"
-if not exist "C:\Program Files (x86)\Steam\steamapps\common\My Summer Car\Mods" mkdir "C:\Program Files (x86)\Steam\steamapps\common\My Summer Car\Mods"
-if "$(ConfigurationName)" == "Debug" (
-  copy "$(TargetPath)" "C:\Program Files (x86)\Steam\steamapps\common\My Winter Car\Mods\BackupSave.dll" /y || echo [BackupSave] Aviso: nao foi possivel copiar para My Winter Car. Feche o jogo e compile novamente.
-  copy "$(TargetDir)$(TargetName).pdb" "C:\Program Files (x86)\Steam\steamapps\common\My Winter Car\Mods\BackupSave.pdb" /y || echo [BackupSave] Aviso: nao foi possivel copiar o PDB para My Winter Car.
-  copy "$(TargetPath)" "C:\Program Files (x86)\Steam\steamapps\common\My Summer Car\Mods\BackupSave.dll" /y || echo [BackupSave] Aviso: nao foi possivel copiar para My Summer Car. Feche o jogo e compile novamente.
-  copy "$(TargetDir)$(TargetName).pdb" "C:\Program Files (x86)\Steam\steamapps\common\My Summer Car\Mods\BackupSave.pdb" /y || echo [BackupSave] Aviso: nao foi possivel copiar o PDB para My Summer Car.
-) ELSE (
-  copy "$(TargetPath)" "C:\Program Files (x86)\Steam\steamapps\common\My Winter Car\Mods\BackupSave.dll" /y || echo [BackupSave] Aviso: nao foi possivel copiar para My Winter Car. Feche o jogo e compile novamente.
-  copy "$(TargetPath)" "C:\Program Files (x86)\Steam\steamapps\common\My Summer Car\Mods\BackupSave.dll" /y || echo [BackupSave] Aviso: nao foi possivel copiar para My Summer Car. Feche o jogo e compile novamente.
-)</PostBuildEvent>
-  </PropertyGroup>
+  <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('%(Reference.HintPath)')" Text="Missing game reference: %(Reference.HintPath). Check GameManaged." />
+  </Target>
+  <Target Name="DeployToGames" AfterTargets="Build" Condition="'$(DeployToGames)' == 'true'">
+    <ItemGroup>
+      <GameModDir Include="$(WinterDir)\Mods" Condition="Exists('$(WinterDir)\mywintercar_Data')" />
+      <GameModDir Include="$(SummerDir)\Mods" Condition="Exists('$(SummerDir)\mysummercar_Data')" />
+      <ModFile Include="$(TargetPath)" />
+      <ModFile Include="$(TargetDir)$(TargetName).pdb" Condition="'$(Configuration)' == 'Debug'" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ModFile)" DestinationFolder="%(GameModDir.Identity)" Condition="'%(GameModDir.Identity)' != ''" />
+  </Target>
 </Project>

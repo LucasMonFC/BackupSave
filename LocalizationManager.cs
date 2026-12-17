@@ -2,57 +2,23 @@ using MSCLoader;
 
 namespace BackupSave
 {
-    public class LocalizationManager
+    public sealed class LocalizationManager
     {
-        private const string SummerBrazilianLocalizationModId = "MSC_Localization_Core_BR";
-        private const string WinterBrazilianLocalizationModId = "MWC_Localization_Core_BR";
+        private static bool portuguese;
+        private static readonly string[] English = { "Disabled", "Restore All", "Restore keeping gravestones" };
+        private static readonly string[] Portuguese = { "Desligada", "Restaurar Tudo", "Restaurar mantendo as lápides" };
 
-        public LocalizationManager(string gameFolder = "")
+        public LocalizationManager(string gameFolder = "") { Refresh(); }
+
+        public static void Refresh()
         {
+            portuguese = ModLoader.IsModPresent(GetBrazilianLocalizationModId());
         }
 
-        public static string Text(string english, string portuguese)
-        {
-            return IsBrazilianLocalizationInstalled() ? portuguese : english;
-        }
-
-        public string GetString(string section, string key, string defaultValue = "")
-        {
-            return string.IsNullOrEmpty(defaultValue) ? section + "." + key : defaultValue;
-        }
-
-        public string[] GetAutoRestoreModeValues()
-        {
-            return new string[]
-            {
-                Text("Disabled", "Desligada"),
-                Text("Restore All", "Restaurar Tudo"),
-                Text("Restore keeping gravestones", "Restaurar mantendo as lápides")
-            };
-        }
-
-        public string GetImportedPrefix()
-        {
-            return Text("IMPORTED - ", "IMPORTADO - ");
-        }
-
-        public static bool IsBrazilianLocalizationInstalled()
-        {
-            try
-            {
-                return ModLoader.IsModPresent(GetBrazilianLocalizationModId());
-            }
-            catch
-            {
-                return false;
-            }
-        }
+        public static string Text(string english, string translation) => portuguese ? translation : english;
+        public string[] GetAutoRestoreModeValues() => portuguese ? Portuguese : English;
 
         public static string GetBrazilianLocalizationModId()
-        {
-            return ModLoader.CurrentGame == Game.MySummerCar
-                ? SummerBrazilianLocalizationModId
-                : WinterBrazilianLocalizationModId;
-        }
+            => ModLoader.CurrentGame == Game.MySummerCar ? "MSC_Localization_Core_BR" : "MWC_Localization_Core_BR";
     }
 }
